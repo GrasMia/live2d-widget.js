@@ -3,8 +3,9 @@ import { ScriptEngine } from './script';
 import { L2Dwidget } from '../index';
 import { everyEmitter } from './emitter/every';
 import { hoverEmitter } from './emitter/hover';
-import { tapbodyEmitter } from './emitter/tapbody'; 
-import { tapfaceEmitter } from './emitter/tapface'; 
+import { clickEmitter } from './emitter/click';
+import { tapbodyEmitter } from './emitter/tapbody';
+import { tapfaceEmitter } from './emitter/tapface';
 import { hitokotoVariable } from './variable/hitokoto';
 
 const dialogStyle = document.createElement('style');
@@ -42,7 +43,7 @@ dialogStyle.innerHTML = `
   }`;
 document.head.appendChild(dialogStyle);
 
-let containerElement,dialogElement,closeTimer;
+let containerElement, dialogElement, closeTimer;
 
 /**
  * 创建对话框元素
@@ -58,15 +59,18 @@ function createDialogElement(root) {
   root.appendChild(containerElement);
 
   L2Dwidget.emit('create-dialog', containerElement);
-  
+
   if (config.dialog.script) {
     const scriptEngine = new ScriptEngine(alertText);
+
     scriptEngine.registerEmitter('every', everyEmitter(scriptEngine));
     scriptEngine.registerEmitter('hover', hoverEmitter());
+    scriptEngine.registerEmitter('click', clickEmitter());
     scriptEngine.registerEmitter('tap body', tapbodyEmitter(L2Dwidget));
     scriptEngine.registerEmitter('tap face', tapfaceEmitter(L2Dwidget));
 
     scriptEngine.registerVariable('hitokoto', hitokotoVariable);
+
     Object.keys(config.dialog.script).forEach(key => {
       scriptEngine.run(key, config.dialog.script[key]);
     });
@@ -81,14 +85,19 @@ function hiddenDialog() {
   dialogElement.style.opacity = 0;
 }
 
-function alertText(text) {
-  displayDialog();
-  dialogElement.innerText = text;
-  clearTimeout(closeTimer);
-  closeTimer = setTimeout(function () {
-    hiddenDialog();
-  }, 5000);
+function alertText(text, probability = 1, duration = 3000) {
+  if (Math.random() <= probability) {
+    displayDialog();
+    dialogElement.innerText = text;
+    clearTimeout(closeTimer);
+
+    closeTimer = setTimeout(function () {
+      hiddenDialog();
+    }, duration);
+  }
 }
+
+L2Dwidget.alertText = alertText;
 
 module.exports = {
   createDialogElement, displayDialog, hiddenDialog, alertText
